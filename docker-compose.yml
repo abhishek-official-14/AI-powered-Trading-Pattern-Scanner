@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: scanner
+      POSTGRES_USER: scanner
+      POSTGRES_PASSWORD: scanner
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data", "./backend/database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro"]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://scanner:scanner@postgres:5432/scanner
+      REDIS_URL: redis://redis:6379/0
+      SCREENSHOT_DIR: /app/screenshots
+    depends_on: [postgres, redis]
+    ports: ["8000:8000"]
+    volumes: ["screenshots:/app/screenshots"]
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    depends_on: [backend]
+    ports: ["3000:3000"]
+volumes:
+  postgres_data:
+  screenshots:

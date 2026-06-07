@@ -1,0 +1,42 @@
+import asyncio
+import time
+from sqlalchemy import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from backend.database.base import PatternDetectionRecord, ScanHistory
+from backend.models.schemas import PatternDetection, ScannerQuery
+from backend.scanner.indicators.technical import normalize_ohlcv
+from backend.scanner.patterns.detectors import ALL_DETECTORS
+from backend.scanner.screenshots.renderer import render_chart_screenshot
+from backend.services.market_data import fetch_ohlcv_cached, universe_symbols
+
+
+class ScannerEngine:
+    def __init__(self, max_concurrency: int = 8):
+        self.semaphore = asyncio.Semaphore(max_concurrency)
+
+    async def scan_symbol(self, symbol: str, market: str, timeframe: str, min_confidence: float = 60) -> list[PatternDetection]:
+        async with self.semaphore:
+            data = await asyncio.to_thread(fetch_ohlcv_cached, symbol, market, timeframe)
+            data = normalize_ohlcv(data)
+            detections: list[PatternDetection] = []
+            for detector in ALL_DETECTORS:
+                for detection in detector(data, symbol, timeframe):
+                    if detection.confidence >= min_confidence:
+                        try:
+                            detection.screenshot_url = await asyncio.to_thread(render_chart_screenshot, data, detection)
+                        except Exception:
+                            detection.screenshot_url = None
+                        detections.append(detection)
+            return sorted(detections, key=lambda d: d.confidence, reverse=True)
+
+    async def scan(self, query: ScannerQuery, db: AsyncSession | None = None) -> list[PatternDetection]:
+        started = time.perf_counter()
+        symbols = query.symbols or universe_symbols(query.universe)
+        batches = await asyncio.gather(*(self.scan_symbol(symbol, query.market.value, query.timeframe.value, query.min_confidence) for symbol in symbols))
+        detections = [item for batch in batches for item in batch]
+        if db:
+            for d in detections:
+                await db.execute(insert(PatternDetectionRecord).values(symbol=d.symbol, pattern=d.pattern, timeframe=d.timeframe, confidence=d.confidence, breakout=d.breakout, volume_confirmation=d.volume_confirmation, direction=d.direction, support=d.support, resistance=d.resistance, detected_at=d.detected_at, metadata_json={"screenshot_url": d.screenshot_url}))
+            await db.execute(insert(ScanHistory).values(market=query.market.value, universe=query.universe, timeframe=query.timeframe.value, symbols_scanned=len(symbols), detections_found=len(detections), duration_ms=int((time.perf_counter() - started) * 1000)))
+            await db.commit()
+        return detections
