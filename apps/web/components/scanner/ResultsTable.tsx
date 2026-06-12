@@ -167,7 +167,6 @@
 
 
 
-
 import type { PatternDetection } from "@/types/scanner";
 
 export function ResultsTable({
@@ -177,19 +176,27 @@ export function ResultsTable({
 }) {
   return (
     <div className="panel table-wrap">
-      {" "}
       <table className="table">
-        {" "}
         <thead>
-          {" "}
           <tr>
-            {" "}
-            <th>Stock</th> <th>Signal</th> <th>Direction</th> <th>Pattern</th>{" "}
-            <th>Probability</th> <th>Score</th> <th>Entry</th> <th>SL</th>{" "}
-            <th>T1</th> <th>T2</th> <th>R:R</th> <th>RSI</th> <th>Trend</th>{" "}
-            <th>Volume</th> <th>Chart</th>{" "}
-          </tr>{" "}
+            <th>Stock</th>
+            <th>Signal</th>
+            <th>Direction</th>
+            <th>Pattern</th>
+            <th>Probability</th>
+            <th>Score</th>
+            <th>Entry</th>
+            <th>SL</th>
+            <th>T1</th>
+            <th>T2</th>
+            <th>R:R</th>
+            <th>RSI</th>
+            <th>Trend</th>
+            <th>Volume</th>
+            <th>Chart</th>
+          </tr>
         </thead>
+
         <tbody>
           {detections.map((detection, index) => {
             const signalClass = detection.signal?.includes("BUY")
@@ -206,13 +213,17 @@ export function ResultsTable({
                   : "signal-neutral";
 
             return (
-              <tr key={`${detection.symbol}-${detection.pattern}-${index}`}>
+              <tr
+                key={`${detection.symbol}-${detection.pattern}-${index}`}
+              >
                 <td>
                   <strong>{detection.symbol}</strong>
                 </td>
 
                 <td>
-                  <span className={signalClass}>{detection.signal}</span>
+                  <span className={signalClass}>
+                    {detection.signal}
+                  </span>
                 </td>
 
                 <td>
@@ -236,7 +247,9 @@ export function ResultsTable({
                 </td>
 
                 <td>
-                  {detection.entry != null ? detection.entry.toFixed(2) : "-"}
+                  {detection.entry != null
+                    ? detection.entry.toFixed(2)
+                    : "-"}
                 </td>
 
                 <td>
@@ -264,7 +277,9 @@ export function ResultsTable({
                 </td>
 
                 <td>
-                  {detection.rsi != null ? detection.rsi.toFixed(1) : "-"}
+                  {detection.rsi != null
+                    ? detection.rsi.toFixed(1)
+                    : "-"}
                 </td>
 
                 <td>{detection.trend ?? "-"}</td>
@@ -282,7 +297,9 @@ export function ResultsTable({
                       View
                     </a>
                   ) : (
-                    <span className="muted">No Chart</span>
+                    <span className="muted">
+                      No Chart
+                    </span>
                   )}
                 </td>
               </tr>

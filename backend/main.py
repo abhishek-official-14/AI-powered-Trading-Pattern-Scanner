@@ -1,3 +1,6 @@
+import asyncio
+from backend.services.market_data import download_nifty_lists
+
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,10 +25,34 @@ Path(settings.screenshot_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/screenshots", StaticFiles(directory=settings.screenshot_dir), name="screenshots")
 
 
+# @app.on_event("startup")
+# async def startup():
+#     async with engine.begin() as conn:
+#         await conn.run_sync(Base.metadata.create_all)
+
+
 @app.on_event("startup")
 async def startup():
+
+    print("Updating NIFTY lists...")
+
+    try:
+        await asyncio.to_thread(
+            download_nifty_lists
+        )
+
+        print("NIFTY lists updated")
+
+    except Exception as e:
+
+        print(
+            f"NIFTY update failed: {e}"
+        )
+
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(
+            Base.metadata.create_all
+        )
 
 
 @app.get("/health")

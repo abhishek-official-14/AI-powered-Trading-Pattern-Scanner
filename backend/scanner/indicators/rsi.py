@@ -26,3 +26,21 @@ def rsi_signal(value: float | None) -> str:
     if value <= 30:
         return "OVERSOLD"
     return "NEUTRAL"
+
+def rsi_strength(value: float | None) -> float:
+    if value is None:
+        return 0.5
+
+    if value <= 25:
+        return 1.0
+
+    if value <= 35:
+        return 0.8
+
+    if value >= 75:
+        return 0.2
+
+    if value >= 65:
+        return 0.4
+
+    return 0.6

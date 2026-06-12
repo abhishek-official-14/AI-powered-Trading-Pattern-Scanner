@@ -44,3 +44,23 @@ def macd_signal_label(macd_df: pd.DataFrame) -> str:
     if last["macd"] < last["signal"]:
         return "BEARISH"
     return "NEUTRAL"
+
+def macd_strength(macd_df: pd.DataFrame) -> float:
+    if macd_df is None or len(macd_df) < 3:
+        return 0.5
+
+    hist = macd_df["histogram"]
+
+    current = float(hist.iloc[-1])
+    previous = float(hist.iloc[-2])
+
+    if current > 0 and current > previous:
+        return 1.0
+
+    if current > 0:
+        return 0.8
+
+    if current < 0 and current < previous:
+        return 0.2
+
+    return 0.5
